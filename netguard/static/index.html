@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetGuard Security Suite — Network Traffic &amp; Port Auditor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">NG</div>
+        <div>
+          <h1>NetGuard Security Suite</h1>
+          <p class="subtitle">Zero-Dependency Python PCAP Forensics &amp; Host Exposure Auditor</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="healthPill" class="pill pill-ok">Engine Online</span>
+        <button id="btnExportJson" class="btn btn-ghost" disabled>Export JSON</button>
+        <button id="btnExportHtml" class="btn btn-ghost" disabled>Export HTML Report</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="pcapTab">PCAP Traffic Audit</button>
+      <button class="tab" data-tab="scanTab">Local / Host Port Auditor</button>
+      <button class="tab" data-tab="historyTab">Audit History</button>
+    </nav>
+
+    <main>
+      <section id="pcapTab" class="tab-panel active">
+        <div class="action-card">
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="pcapInput" accept=".pcap,.cap" hidden>
+            <div class="dropzone-content">
+              <strong>Upload a `.pcap` capture file</strong>
+              <span>Drag &amp; drop here or click to browse (max 10 MB, libpcap format)</span>
+            </div>
+            <div class="dropzone-buttons">
+              <button id="btnBrowsePcap" class="btn btn-secondary" type="button">Choose PCAP File</button>
+              <button id="btnRunDemo" class="btn btn-primary" type="button">Run Built-In Demo Capture</button>
+            </div>
+          </div>
+          <div id="statusBanner" class="status-banner hidden"></div>
+        </div>
+
+        <div id="pcapResults" class="hidden">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Risk Posture</span>
+              <strong id="kpiRisk" class="kpi-value">--</strong>
+              <span id="kpiGrade" class="kpi-sub">--</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Total Packets</span>
+              <strong id="kpiPackets" class="kpi-value">0</strong>
+              <span id="kpiBytes" class="kpi-sub">0 bytes</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Security Alerts</span>
+              <strong id="kpiAlerts" class="kpi-value">0</strong>
+              <span id="kpiFlows" class="kpi-sub">0 unique flows</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">DNS Queries</span>
+              <strong id="kpiDns" class="kpi-value">0</strong>
+              <span id="kpiDuration" class="kpi-sub">0.0s window</span>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="panel">
+              <h2>Protocol Distribution</h2>
+              <div id="protocolChart" class="chart-box"></div>
+            </div>
+            <div class="panel">
+              <h2>Top Bandwidth Talkers</h2>
+              <div id="talkersChart" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Detected Security Alerts</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rule</th>
+                    <th>Severity</th>
+                    <th>Finding</th>
+                    <th>Source &rarr; Target</th>
+                    <th>Evidence &amp; Remediation</th>
+                  </tr>
+                </thead>
+                <tbody id="alertsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="panel">
+              <h2>Top 5-Tuple Flows</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Source</th>
+                      <th>Destination</th>
+                      <th>Proto</th>
+                      <th>Pkts</th>
+                      <th>Bytes</th>
+                    </tr>
+                  </thead>
+                  <tbody id="flowsBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <h2>Observed DNS Queries</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Client IP</th>
+                      <th>Queried Domain</th>
+                      <th>Pkt #</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="scanTab" class="tab-panel">
+        <div class="panel">
+          <h2>Authorized Host Port &amp; Service Posture Auditor</h2>
+          <form id="scanForm" class="scan-form">
+            <label>
+              Target Host / IP
+              <input type="text" id="scanHost" value="127.0.0.1" placeholder="127.0.0.1" required>
+            </label>
+            <label>
+              Port Profile
+              <select id="scanPreset">
+                <option value="common">Common Infrastructure (18 ports)</option>
+                <option value="web">Web &amp; Dev Servers (10 ports)</option>
+                <option value="database">Databases (7 ports)</option>
+              </select>
+            </label>
+            <label>
+              Custom Ports (optional)
+              <input type="text" id="scanPorts" placeholder="e.g. 22,80,443,8080">
+            </label>
+            <button class="btn btn-primary" type="submit">Start Safe Audit</button>
+          </form>
+        </div>
+
+        <div id="scanResults" class="panel hidden">
+          <div class="scan-summary" id="scanSummary"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Port</th>
+                  <th>State</th>
+                  <th>Service</th>
+                  <th>Posture</th>
+                  <th>Latency</th>
+                  <th>Recommendation / Banner</th>
+                </tr>
+              </thead>
+              <tbody id="scanBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="historyTab" class="tab-panel">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Saved Audit Reports (SQLite)</h2>
+            <button id="btnRefreshHistory" class="btn btn-ghost" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Type</th>
+                  <th>Target</th>
+                  <th>Risk</th>
+                  <th>Timestamp</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
